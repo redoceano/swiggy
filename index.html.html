@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Swiggy Campus Self-Pickup — Concept Prototype</title>
+<style>
+:root{--o:#fc8019;--i:#1f2230;--m:#6b7080;--g:#138a5a;--l:#e8e8ee}
+*{box-sizing:border-box;margin:0}body{font:14px system-ui,sans-serif;background:#fff6ee;color:var(--i);padding:20px}
+header{max-width:900px;margin:0 auto 16px}h1{font-size:22px}small,.m{color:var(--m)}
+main{max-width:900px;margin:auto;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:360px;max-width:100%;background:#fff;border:8px solid var(--i);border-radius:34px;padding:18px;min-height:640px}
+.side{flex:1;min-width:280px}.box{background:#fff;border:1px solid var(--l);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:6px 0 10px}.card{border:1px solid var(--l);border-radius:14px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+button{font:inherit;border:1px solid var(--o);background:#fff;color:#b85300;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+button.p{background:var(--o);color:var(--i);width:100%;padding:13px;margin-top:10px}button.on{background:#fff0e3;border-width:2px}button:disabled{opacity:.4;cursor:default}
+.log{font:12px ui-monospace,monospace;background:var(--i);color:#eee;border-radius:14px;padding:12px;height:290px;overflow:auto}
+.log div{margin-bottom:8px}.real{color:#7ee2b0}.new{color:#ffc14d}
+.code{font-size:42px;letter-spacing:8px;font-weight:800;text-align:center;border:2px dashed var(--o);border-radius:16px;padding:16px;margin:12px 0}
+.step{padding:7px 0;color:#9a9daa}.step.done{color:var(--g);font-weight:700}
+.bar{height:14px;border-radius:7px;background:var(--o);margin:3px 0 10px}
+</style></head><body>
+<header><h1>Swiggy Campus: Skip the queue</h1><small>Concept prototype • Simulated data with illustrative restaurant details • Confidential competition entry</small></header>
+<main><section class="phone" id="app" aria-live="polite"></section>
+<aside class="side">
+<div class="box"><b>Restaurant partner screen</b><div id="kitchen" class="m">No orders yet.</div></div>
+<div class="box"><b>Swiggy MCP activity (simulated)</b><p><small><span style="color:var(--g)">● Existing Food MCP tool</span> &nbsp; <span style="color:#a85d00">● Proposed pickup extension</span></small></p></div>
+<div class="log" id="log"></div>
+<button style="margin-top:10px" onclick="location.reload()">Restart demo</button>
+</aside></main>
+<script>
+const R=[{n:"Mani's Kitchen",w:4,prep:12,menu:[["Paneer kathi roll",120],["Veg grilled sandwich",90],["Cold coffee",80]]},
+{n:"Rameshwar Cafe",w:6,prep:15,menu:[["Veg fried rice",140],["Sada dosa",80],["Masala dosa",110],["Lime soda",60]]}];
+let people=["Me"],who=0,r,cart={},mode="pickup",status=0,issue=false;
+const $=id=>document.getElementById(id);
+const qty=(p,i)=>(cart[p]||{})[i]||0;
+const sum=p=>r.menu.reduce((t,x,i)=>t+x[1]*qty(p,i),0);
+const total=()=>people.reduce((t,n,p)=>t+sum(p),0);
+const dishes=p=>r.menu.map((x,i)=>qty(p,i)?qty(p,i)+" × "+x[0]:'').filter(Boolean).join(", ");
+const summary=()=>people.map((n,p)=>sum(p)?`<b>${n}</b>: ${dishes(p)} (₹${sum(p)})<br>`:'').join("");
+function addFriend(){const n=$("friend").value.trim().replace(/[<>&"]/g,"");if(!n)return;people.push(n);who=people.length-1;drawMenu()}
+function pick(p){who=p;drawMenu()}
+function log(tool,info,isNew){$("log").insertAdjacentHTML("beforeend",`<div><span class="${isNew?'new':'real'}">${isNew?'PROPOSED':'MCP'} › ${tool}</span><br>${info}</div>`);$("log").scrollTop=1e6}
+const show=h=>$("app").innerHTML=h;
+function home(){show(`<small>📍 Near campus, Mumbai • 12:05</small><h2>Break starts 12:15. Order now?</h2><p class="m">Pick up on your way. Food is ready when you reach.</p>`+R.map((x,i)=>`<div class="card"><div><b>${x.n}</b><br><small>${x.w} min walk • ${x.prep} min prep • Pickup available</small></div><button onclick="menu(${i})">View</button></div>`).join(""))}
+function start(){log("get_addresses","Saved location: Campus");log("search_restaurants","Nearby open restaurants");log("filter: pickup_enabled","2 pilot partners",1);home()}
+function menu(i){if(r!==R[i]){r=R[i];cart={};log("get_restaurant_menu",r.n)}drawMenu()}
+function drawMenu(){const t=total();show(`<button onclick="home()">← Back</button><h2>${r.n}</h2><p class="m">Ordering for:</p>`+people.map((n,p)=>`<button class="${p==who?'on':''}" onclick="pick(${p})">${n}</button> `).join("")+`<div style="display:flex;gap:6px;margin-top:8px"><input id="friend" placeholder="Friend's name" aria-label="Friend's name" maxlength="20" style="flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--l);border-radius:10px"><button onclick="addFriend()">+ Add friend</button></div>`+r.menu.map((x,i)=>`<div class="card"><div><b>${x[0]}</b><br><small>₹${x[1]}</small></div><div><button aria-label="Remove" onclick="add(${i},-1)">−</button> ${qty(who,i)} <button aria-label="Add" onclick="add(${i},1)">+</button></div></div>`).join("")+`<button class="p" ${t?'':'disabled'} onclick="review()">Review order • ₹${t}</button>`+(t?`<div class="box" style="margin-top:12px">${summary()}</div>`:''))}
+function add(i,d){const q=Math.max(0,qty(who,i)+d);if(total()+(q-qty(who,i))*r.menu[i][1]>1000)return alert("Demo cart limit: ₹1000");(cart[who]=cart[who]||{})[i]=q;drawMenu()}
+function review(){log("update_food_cart","Group cart: "+people.filter((n,p)=>sum(p)).join(", "));log("get_food_cart","Total ₹"+total());checkout()}
+const ready=()=>"12:"+String(5+r.prep).padStart(2,"0");
+function setMode(m){mode=m;log("set_fulfilment",m,1);checkout()}
+function checkout(){const p=mode=="pickup";show(`<button onclick="drawMenu()">← Back</button><h2>How do you want it?</h2><button class="${p?'on':''}" onclick="setMode('pickup')">🚶 Self-pickup</button> <button class="${p?'':'on'}" onclick="setMode('delivery')">🛵 Delivery</button>
+<div class="box" style="margin-top:12px">${summary()}<b>To pay ₹${total()}</b></div>`+(p?`<div class="box"><b>Estimated ready: ${ready()}</b><br><small>${r.prep} min prep • ${r.w} min walk<br>Collect at the pickup counter, ${r.n}</small></div><button class="p" onclick="pay()">Pay by UPI & place order</button>`:`<div class="box">Delivery continues as it works today. This demo follows the pickup journey.</div>`))}
+function pay(){log("get_payment_options","UPI selected");log("place_food_order + fulfilment: PICKUP","Order #SC-1024 (no real payment)",1);status=1;kitchen();track()}
+function kitchen(){const k=$("kitchen");k.className="";k.innerHTML=`<p><b>#SC-1024</b> • PICKUP • due ${ready()}</p><p>${summary()}</p>`+(status==1?`<button onclick="step(2)">Start preparing</button>`:status==2?`<button onclick="step(3)">Mark ready</button> <button onclick="delay()">Report delay</button>`:status==3?`<p>Waiting for student's pickup code.</p><button onclick="verify()">Verify code 4827 & hand over</button>`:`<b style="color:var(--g)">✓ Handed over</b>`)}
+function step(s){status=s;log("track_food_order",s==2?"Preparing":"Ready: student notified");if(s==3)log("order_ready event + pickup_code","4827",1);kitchen();track()}
+function delay(){issue=true;log("revise_ready_time","+5 min, student notified",1);track()}
+function help(){log("support_request","Refund/support case raised for #SC-1024",1);alert("Support request raised (simulated). A refund follows partner policy.")}
+function track(){show(`<h2>${status==3?'🔔 Your order is ready!':'Order #SC-1024'}</h2><p class="m">${r.n} • Ready by ${issue?"revised time, +5 min":ready()}</p>`+["Order received","Preparing","Ready to collect"].map((s,i)=>`<div class="step ${status>i?'done':''}">${status>i?'✓':'○'} ${s}</div>`).join("")+`<div class="box">${summary()}</div>`+(status==3?`<p>Show this code at the counter</p><div class="code">4827</div>`:'')+(issue?`<div class="box">Sorry, the kitchen needs 5 more minutes.</div>`:'')+`<button class="p" onclick="help()">Delay or order issue?</button>`)}
+function verify(){status=4;log("verify_pickup_code","Matched: order collected",1);kitchen();const old=r.w+6+2+r.prep,now=r.w+1;show(`<h2>✅ Collected. Enjoy your break!</h2><p>Break time used before your first bite</p><br>Order on arrival: <b>${old} min</b><div class="bar" style="width:100%;background:#b9bcc8"></div>Order ahead: <b>${now} min</b><div class="bar" style="width:${now/old*100}%"></div><div class="box"><b style="font-size:24px;color:var(--g)">${old-now} min saved</b><br><small>Illustrative estimate: walk ${r.w}, queue 6, order/pay 2, prep ${r.prep}, handover 1 min. To be validated in the pilot.</small></div>`)}
+start();
+</script></body></html>
